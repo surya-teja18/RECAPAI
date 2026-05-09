@@ -176,7 +176,10 @@ async def upload_document(file: UploadFile = File(...)):
         "history": patient_data["history"],
         "phone": notification_phone,
         "medications": patient_data.get("medications", []),
+        "gender": patient_data.get("gender", ""),
+        "admission_date": patient_data.get("admission_date", ""),
         "discharge_date": patient_data.get("discharge_date", ""),
+        "clinical_parameters": build_clinical_parameters(patient_data),
         "risk_level": risk_level,
         "risk_score": risk_score,
         "risk_factors": risk_factors,
@@ -216,6 +219,7 @@ async def predict_risk(payload: ManualRiskInput):
         "disease": patient_data["disease"],
         "history": "Manual entry",
         "phone": notification_phone,
+        "clinical_parameters": build_clinical_parameters(patient_data),
         "risk_level": risk_level,
         "risk_score": risk_score,
         "risk_factors": risk_factors,
@@ -407,6 +411,20 @@ def build_monitoring_message(risk_level: str) -> str:
     if risk_level == "MEDIUM":
         return "Reminder: Take your medication and attend your follow-up visit on time."
     return "Take your medication on time today."
+
+
+def build_clinical_parameters(patient_data: dict) -> dict:
+    return {
+        "vitals": patient_data.get("vitals", {}),
+        "labs": patient_data.get("labs", {}),
+        "comorbidities": patient_data.get("comorbidities", []),
+        "procedures": patient_data.get("procedures", []),
+        "prior_admissions_count": patient_data.get("prior_admissions_count", 0),
+        "adherence_concerns": patient_data.get("adherence_concerns", []),
+        "red_flags": patient_data.get("red_flags", []),
+        "length_of_stay_days": patient_data.get("length_of_stay_days", 0),
+        "follow_up_days": patient_data.get("follow_up_days", 0),
+    }
 
 
 def run_automatic_monitoring_flow(

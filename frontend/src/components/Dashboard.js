@@ -38,6 +38,7 @@ function Dashboard({ data, automation = null, monitoringState = null }) {
   const riskColor = getRiskColor(data.risk_level);
   const riskMessage = getRiskMessage(data.risk_level);
   const riskDisplay = `${formatRiskLabel(data.risk_level)} (${data.risk_score ?? 0}%)`;
+  const parameterItems = getRecognizedParameterItems(data);
 
   return (
     <>
@@ -111,6 +112,19 @@ function Dashboard({ data, automation = null, monitoringState = null }) {
         <span style={styles.label}>Disease:</span>
         <span>{data.disease}</span>
       </div>
+      {parameterItems.length > 0 ? (
+        <div style={styles.parameterPanel}>
+          <span style={styles.parameterTitle}>Recognized Clinical Parameters</span>
+          <div style={styles.parameterGrid}>
+            {parameterItems.map((item) => (
+              <span key={`${item.label}-${item.value}`} style={styles.parameterPill}>
+                <strong>{item.label}</strong>
+                <span>{item.value}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div style={styles.row}>
         <span style={styles.label}>Routed Contact:</span>
         <span>{data.phone || automation?.notification_phone || "Not Provided"}</span>
@@ -219,6 +233,46 @@ function getNotificationMessage(automation) {
   return messages[automation?.call_status] || automation?.monitoring_message || "Message relayed through SMS.";
 }
 
+function getRecognizedParameterItems(data) {
+  const parameters = data?.clinical_parameters || {};
+  const vitals = parameters.vitals || {};
+  const labs = parameters.labs || {};
+  const items = [];
+
+  addParameter(items, "SpO2", vitals.spo2, "%");
+  addParameter(items, "Resp. Rate", vitals.respiratory_rate, "/min");
+  addParameter(
+    items,
+    "BP",
+    vitals.systolic_bp && vitals.diastolic_bp ? `${vitals.systolic_bp}/${vitals.diastolic_bp}` : "",
+    "mmHg",
+  );
+  addParameter(items, "Heart Rate", vitals.heart_rate, "bpm");
+  addParameter(items, "Temp", vitals.temperature_c, "C");
+  addParameter(items, "FEV1", vitals.fev1_percent, "%");
+  addParameter(items, "Glucose", labs.glucose_mg_dl, "mg/dL");
+  addParameter(items, "HbA1c", labs.hba1c_percent, "%");
+  addParameter(items, "Creatinine", labs.creatinine_mg_dl, "mg/dL");
+  addParameter(items, "WBC", labs.wbc_per_mm3, "/mm3");
+  addParameter(items, "Troponin", labs.troponin, "");
+  addParameter(items, "Prior Admissions", parameters.prior_admissions_count, "");
+  addParameter(items, "Medicines", data?.medications?.length, "");
+  addParameter(items, "Red Flags", parameters.red_flags?.length, "");
+
+  return items.slice(0, 12);
+}
+
+function addParameter(items, label, value, unit) {
+  if (value === undefined || value === null || value === "" || value === 0) {
+    return;
+  }
+
+  items.push({
+    label,
+    value: `${value}${unit ? ` ${unit}` : ""}`,
+  });
+}
+
 const styles = {
   container: {
     paddingTop: "8px",
@@ -296,6 +350,32 @@ const styles = {
     gap: "16px",
     padding: "16px 0",
     borderBottom: "1px solid #e5e7eb",
+  },
+  parameterPanel: {
+    padding: "16px 0",
+    borderBottom: "1px solid #e5e7eb",
+  },
+  parameterTitle: {
+    display: "block",
+    marginBottom: "10px",
+    color: "#0f172a",
+    fontWeight: 800,
+  },
+  parameterGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(138px, 1fr))",
+    gap: "10px",
+  },
+  parameterPill: {
+    display: "grid",
+    gap: "4px",
+    padding: "10px 12px",
+    borderRadius: "12px",
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    color: "#475569",
+    fontSize: "13px",
+    lineHeight: 1.25,
   },
   label: {
     fontWeight: "bold",
